@@ -188,7 +188,7 @@ table.bang{border-collapse:separate;border-spacing:0;font-size:13.5px;min-width:
 </div></header>
 <main id="noiDung"></main>
 <div class="chan">Phiếu bài tập Online · Học sinh mở link phiếu, nhập họ tên và lớp rồi làm bài – kết quả tự về file báo cáo của cô.</div>
-<script src="du_lieu.js?v=1"></script>
+<script src="du_lieu.js?v=2"></script>
 <script>
 'use strict';
 const GOC = './';
@@ -206,7 +206,8 @@ async function chep(t) {
   catch (e) { const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); } catch (x) { } a.remove(); }
   bao('✅ Đã sao chép link phiếu');
 }
-const maNho = () => { try { return localStorage.getItem('ql_k_' + KHO) || ''; } catch (e) { return ''; } };
+const MA_SAN = THE.ma_ql || '';   // thầy dặn 20/12: bỏ nhập mã – mã gắn sẵn trong trang
+const maNho = () => { if (MA_SAN) return MA_SAN; try { return localStorage.getItem('ql_k_' + KHO) || ''; } catch (e) { return ''; } };
 
 function theGv() {
   return `<section class="the-gv"><img class="anh-gv" src="icon/avatar.jpg" alt="Ảnh giáo viên">
@@ -271,7 +272,7 @@ async function vaoKetQua(k, tab) {
   try {
     const j = await api({ act: 'vao', gv: KHO, k: k });
     if (!j.ok) throw new Error(j.loi || 'Mã quản lý chưa đúng.');
-    KQ.k = k; KQ.dsBo = j.bo; try { localStorage.setItem('ql_k_' + KHO, k); } catch (e) { }
+    KQ.k = k; KQ.dsBo = j.bo; if (!MA_SAN) try { localStorage.setItem('ql_k_' + KHO, k); } catch (e) { }
     if (!KQ.bo || !j.bo.some(b => b.ma === KQ.bo)) KQ.bo = j.bo.length ? j.bo[0].ma : null;
     veKetQua(tab);
   } catch (e) {
@@ -292,11 +293,11 @@ async function veKetQua(tab, moi) {
     <div class="thanh-cong-cu"><input class="tim-kiem" id="tkKq" placeholder="Lọc theo tên, lớp, bài…" value="${esc(KQ.loc)}"><button class="nut" id="lamMoi"><img class="ic" src="icon/moi.png" alt=""> Làm mới</button><span class="ghi" id="ghiKq"></span>
       <a class="nut" href="#baocao" style="margin-left:auto"><img class="ic" src="icon/bc.png" alt=""> Báo cáo chi tiết</a></div>
     <div class="khung-bang" id="bang"><div class="cho"><div class="vong"></div>Đang đọc file báo cáo…</div></div>
-    <p style="text-align:right"><button class="thoat" id="thoat">Thoát (xoá mã đã nhớ trên máy này)</button></p>`;
+    ${MA_SAN ? '' : '<p style="text-align:right"><button class="thoat" id="thoat">Thoát (xoá mã đã nhớ trên máy này)</button></p>'}`;
   const sg = $('#seg'); if (sg) sg.onclick = e => { const b = e.target.closest('button'); if (b) { KQ.bo = b.dataset.b; KQ.tab = 'Tổng hợp'; veKetQua(); } };
   $('#tkKq').oninput = e => { KQ.loc = e.target.value; KQ.xem = 200; veBang(); };
   $('#lamMoi').onclick = () => veKetQua(KQ.tab, true);
-  $('#thoat').onclick = () => { try { localStorage.removeItem('ql_k_' + KHO); } catch (e) { } KQ.k = ''; veDangNhap(); };
+  if ($('#thoat')) $('#thoat').onclick = () => { try { localStorage.removeItem('ql_k_' + KHO); } catch (e) { } KQ.k = ''; veDangNhap(); };
   try {
     if (moi || !KQ.data[KQ.bo]) {
       const j = await api({ act: 'bo', gv: KHO, k: KQ.k, bo: KQ.bo, moi: moi ? 1 : 0 });
@@ -352,7 +353,7 @@ function veBaoCao() {
   const k = maNho();
   $('#noiDung').innerHTML = `
   <section class="bc"><div><h1><img class="ic" src="icon/bc.png" alt=""> Báo cáo chi tiết</h1>
-    <p class="ghi" style="font-size:15px">Trang quản lý kết quả riêng của cô (đăng nhập bằng mã quản lý${k ? ' – máy này đã nhớ mã' : ''}).</p>
+    <p class="ghi" style="font-size:15px">Trang quản lý kết quả riêng của cô ${MA_SAN ? '(mở thẳng, không cần nhập mã)' : '(đăng nhập bằng mã quản lý' + (k ? ' – máy này đã nhớ mã' : '') + ')'}.</p>
     <ul><li>Tổng quan, kết quả từng lượt, báo cáo theo lớp, theo học sinh</li><li>Câu hỏi học sinh hay sai, nhận xét tự động</li><li>Danh sách lớp, giao bài, xuất PDF · Word · Excel</li></ul>
     <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="nut chinh" style="padding:12px 20px;font-size:16px" href="${QL}${k ? '#k=' + encodeURIComponent(k) : ''}" target="_blank" rel="noopener"><img class="ic" src="icon/bc.png" alt=""> Mở báo cáo chi tiết</a>${THE.file ? `<a class="nut" style="padding:12px 20px;font-size:16px" href="https://docs.google.com/spreadsheets/d/${esc(THE.file)}/edit" target="_blank" rel="noopener"><img class="ic" src="icon/kq.png" alt=""> Mở file báo cáo (Google Sheet)</a>` : ''}</div></div>
     <div class="anh"><div><span><img class="ic" src="icon/kq.png" alt=""> Tổng quan</span><span>✔</span></div><div><span>🏫 Theo lớp</span><span>✔</span></div><div><span>👦 Theo học sinh</span><span>✔</span></div><div><span>❓ Câu hay sai</span><span>✔</span></div><div><span>⬇ PDF · Word · Excel</span><span>✔</span></div></div>
